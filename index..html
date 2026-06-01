@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANM Meteo București + Otopeni</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#07111f;color:#cde0f5;font-family:'IBM Plex Sans',sans-serif;
+  min-height:100vh;padding:32px 16px;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% 0%,rgba(30,80,160,.18) 0%,transparent 70%),
+    radial-gradient(ellipse 60% 30% at 80% 100%,rgba(10,50,120,.12) 0%,transparent 70%);
+}
+.wrap{max-width:960px;margin:auto}
+header{text-align:center;margin-bottom:36px}
+header h1{font-family:'IBM Plex Mono',monospace;font-size:clamp(18px,4vw,28px);font-weight:600;letter-spacing:.08em;color:#7ec8f5;text-transform:uppercase}
+header p{font-size:13px;color:#4a7ca8;margin-top:6px;font-family:'IBM Plex Mono',monospace;letter-spacing:.05em}
+
+/* ── Current grid ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.card{
+  background:linear-gradient(145deg,#0d1e35,#091729);border:1px solid #1a3356;
+  border-radius:20px;padding:26px;position:relative;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,80,180,.18)}
+.card::before{content:'';position:absolute;top:-1px;left:20px;right:20px;height:2px;background:linear-gradient(90deg,transparent,#2d7dd2,transparent)}
+.loc{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#4a9edd;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.loc::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#2d7dd2;box-shadow:0 0 8px #2d7dd2;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.temp-row{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px}
+.temp{font-family:'IBM Plex Mono',monospace;font-size:64px;font-weight:600;line-height:1;color:#e8f6ff;text-shadow:0 0 30px rgba(100,180,255,.2)}
+.temp-meta{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px;gap:3px}
+.cond-icon{font-size:26px;line-height:1}
+.cond-label{font-size:14px;font-weight:500;color:#a8d8f8}
+.fenomen{font-size:12px;color:#e08a4a;font-weight:500}
+.upd-time{font-size:11px;color:#2d5a8a;margin-top:2px}
+
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px 14px}
+.metric-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#3a6a98;font-family:'IBM Plex Mono',monospace;margin-bottom:5px}
+.metric-val{font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;color:#a8d8f8}
+.metric-unit{font-size:11px;color:#4a7ca8;margin-left:2px}
+.metric-sub{font-size:11px;color:#3a6a98;margin-top:2px}
+
+/* ── Forecast section ── */
+.forecast-section{margin-top:36px}
+.forecast-title{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#3a6a98;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.forecast-title::after{content:'';flex:1;height:1px;background:#1a3356}
+.forecast-notice{font-size:12px;color:#2d5a8a;font-family:'IBM Plex Mono',monospace;margin-bottom:14px;padding:10px 14px;background:rgba(45,125,210,.06);border:1px solid #1a3356;border-radius:10px}
+
+.forecast-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:8px;cursor:pointer;border:1px solid #1a3356;background:transparent;color:#3a6a98;transition:all .15s}
+.tab-btn.active,.tab-btn:hover{background:#1a3356;color:#7ec8f5;border-color:#2d5a8a}
+
+.forecast-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+@media(max-width:680px){.forecast-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:400px){.forecast-grid{grid-template-columns:repeat(3,1fr)}}
+
+.day-card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px 8px;text-align:center;transition:background .15s,border-color .15s}
+.day-card:hover{background:rgba(45,125,210,.08);border-color:#2d5a8a}
+.day-card.today{border-color:#2d7dd2;background:rgba(45,125,210,.1)}
+.day-name{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#3a6a98;margin-bottom:6px}
+.day-icon{font-size:22px;margin-bottom:6px;line-height:1}
+.day-max{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:#e8f6ff}
+.day-min{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#3a6a98;margin-top:2px}
+.day-rain{font-size:10px;color:#4a7ca8;margin-top:4px}
+.day-wind{font-size:10px;color:#2d5a8a;margin-top:2px}
+
+/* ── Source badge ── */
+.source-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(45,125,210,.08);border:1px solid #1a3356;border-radius:8px;padding:5px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#2d7dd2;letter-spacing:.08em}
+.source-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#2d7dd2;box-shadow:0 0 6px #2d7dd2}
+
+/* ── Loading / error ── */
+.loading{display:flex;align-items:center;gap:10px;color:#2d5a8a;font-family:'IBM Plex Mono',monospace;font-size:13px;height:160px}
+.spinner{width:18px;height:18px;border:2px solid #1a3356;border-top-color:#2d7dd2;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{color:#e05c5c;font-size:13px;font-family:'IBM Plex Mono',monospace;padding:16px 0}
+.forecast-loading{display:flex;align-items:center;gap:10px;color:#2d5a8a;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:20px 0}
+
+.footer{text-align:center;margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.updated{font-size:11px;color:#253d58;font-family:'IBM Plex Mono',monospace;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⬡ ANM Meteo România</h1>
+    <p>Stații meteorologice oficiale · Administrația Națională de Meteorologie</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="loc">București Băneasa</div>
+      <div id="buc-baneasa"><div class="loading"><div class="spinner"></div>Se încarcă...</div></div>
+    </div>
+    <div class="card">
+      <div class="loc">București Filaret</div>
+      <div id="buc-filaret"><div class="loading"><div class="spinner"></div>Se încarcă...</div></div>
+    </div>
+    <div class="card">
+      <div class="loc">București Afumați</div>
+      <div id="buc-afumati"><div class="loading"><div class="spinner"></div>Se încarcă...</div></div>
+    </div>
+  </div>
+
+  <!-- 7-day forecast (Open-Meteo for forecast since ANM has no forecast API) -->
+  <div class="forecast-section">
+    <div class="forecast-title">Prognoză 7 zile</div>
+    <div class="forecast-notice">
+      ℹ️ Prognoza numerică · Model ECMWF via Open-Meteo — ANM nu oferă API public de prognoză extinsă
+    </div>
+    <div class="forecast-tabs">
+      <button class="tab-btn active" onclick="switchForecast('f-baneasa')">Băneasa</button>
+      <button class="tab-btn" onclick="switchForecast('f-filaret')">Filaret</button>
+    </div>
+    <div id="f-baneasa"><div class="forecast-loading"><div class="spinner"></div>Se încarcă prognoza...</div></div>
+    <div id="f-filaret" style="display:none"><div class="forecast-loading"><div class="spinner"></div>Se încarcă prognoza...</div></div>
+  </div>
+
+  <div class="footer">
+    <div class="source-badge">Starea vremii · meteoromania.ro</div>
+    <div class="updated" id="upd"></div>
+  </div>
+</div>
+
+<script>
+// ── Icon map (ANM icon codes → emoji + label) ──
+const ICON_MAP = {
+  1:{e:'🌙',l:'Noapte senină'},2:{e:'☀️',l:'Senin'},3:{e:'🌤️',l:'Parțial înnorat'},
+  4:{e:'⛅',l:'Variabil'},5:{e:'☁️',l:'Înnorat'},6:{e:'🌧️',l:'Ploaie slabă'},
+  7:{e:'🌧️',l:'Ploaie'},8:{e:'🌧️',l:'Ploaie abundentă'},9:{e:'🌦️',l:'Averse'},
+  10:{e:'⛈️',l:'Furtună'},11:{e:'⛈️',l:'Furtună cu grindină'},12:{e:'🌨️',l:'Lapoviță'},
+  13:{e:'❄️',l:'Ninsoare slabă'},14:{e:'❄️',l:'Ninsoare'},15:{e:'❄️',l:'Ninsoare abundentă'},
+  16:{e:'🌫️',l:'Ceată'},17:{e:'🌫️',l:'Burnița'},18:{e:'🌧️',l:'Ploaie torențială'},
+  19:{e:'⛈️',l:'Furtună severă'},20:{e:'🌩️',l:'Descărcări electrice'},
+  21:{e:'🌨️',l:'Viscol'},22:{e:'💨',l:'Vânt puternic'},
+  23:{e:'🌁',l:'Negură'},24:{e:'🌫️',l:'Ceată densă'},25:{e:'🌨️',l:'Polei'},
+  26:{e:'🌧️',l:'Aversă puternică'},27:{e:'⛈️',l:'Grindină'},28:{e:'🌨️',l:'Ninsoare viscolită'},
+  29:{e:'🌫️',l:'Ceață'},48:{e:'🌦️',l:'Averșă de ploaie'},
+  84:{e:'🌥️',l:'—'}
+};
+function iconFor(code){return ICON_MAP[code]||{e:'🌡️',l:'—'}}
+
+// ── Parse presiune text ──
+function parsePres(txt){
+  if(!txt||txt==='indisponibil')return'—';
+  return txt.replace('mb','hPa');
+}
+
+// ── Render current card ──
+function renderCard(id, p) {
+  const ic = iconFor(parseInt(p.icon));
+  const fenomen = p.fenomen_e && p.fenomen_e!=='indisponibil'
+    ? `<div class="fenomen">⚠️ ${p.fenomen_e}</div>` : '';
+  const upd = p.actualizat ? p.actualizat.replace(/&nbsp;/g,' ') : '';
+  document.getElementById(id).innerHTML = `
+    <div class="temp-row">
+      <div class="temp">${parseFloat(p.tempe).toFixed(0)}°</div>
+      <div class="temp-meta">
+        <div class="cond-icon">${ic.e}</div>
+        <div class="cond-label">${p.nebulozitate!=='indisponibil'?p.nebulozitate:ic.l}</div>
+        ${fenomen}
+        <div class="upd-time">${upd}</div>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Temperatură</div>
+        <div class="metric-val">${parseFloat(p.tempe).toFixed(1)}<span class="metric-unit">°C</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Vânt</div>
+        <div class="metric-val" style="font-size:15px">${p.vant!=='indisponibil'?p.vant:'—'}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Umiditate</div>
+        <div class="metric-val">${p.umezeala}<span class="metric-unit">%</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Presiune</div>
+        <div class="metric-val" style="font-size:13px">${parsePres(p.presiunetext)}</div>
+      </div>
+    </div>`;
+}
+
+// ── Load ANM current weather ──
+const ANM_API = 'https://api.allorigins.win/raw?url=https://www.meteoromania.ro/wp-json/meteoapi/v2/starea-vremii';
+const TARGETS = {
+  'buc-baneasa': 'BUCURESTI BANEASA',
+  'buc-filaret': 'BUCURESTI FILARET',
+  'buc-afumati': 'BUCURESTI AFUMATI'
+};
+
+async function loadANM() {
+  try {
+    const r = await fetch(ANM_API);
+    const d = await r.json();
+    const features = d.features || [];
+    for (const [id, name] of Object.entries(TARGETS)) {
+      const feat = features.find(f => f.properties.nume === name);
+      if (feat) {
+        renderCard(id, feat.properties);
+      } else {
+        document.getElementById(id).innerHTML = `<div class="err">Stație negăsită: ${name}</div>`;
+      }
+    }
+  } catch(e) {
+    for (const id of Object.keys(TARGETS)) {
+      document.getElementById(id).innerHTML = `<div class="err">Eroare la conectarea cu ANM</div>`;
+    }
+  }
+}
+
+// ── 7-day forecast (Open-Meteo ECMWF) ──
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function degToDir(d){return DIRS[Math.round(d/22.5)%16]}
+function wmoIcon(code){
+  if(code===0)return{e:'☀️'};if(code<=2)return{e:'🌤️'};if(code===3)return{e:'☁️'};
+  if(code<=49)return{e:'🌫️'};if(code<=59)return{e:'🌦️'};if(code<=69)return{e:'🌧️'};
+  if(code<=79)return{e:'❄️'};if(code<=84)return{e:'🌦️'};return{e:'⛈️'};
+}
+const ZI=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];
+const LUNI=['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec'];
+function formatDay(s,i){
+  if(i===0)return'Azi';if(i===1)return'Mâine';
+  const d=new Date(s+'T00:00:00');return ZI[d.getDay()]+' '+d.getDate()+' '+LUNI[d.getMonth()];
+}
+
+async function loadForecast(id, lat, lon) {
+  try {
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+      +`&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant`
+      +`&wind_speed_unit=kmh&timezone=Europe%2FBucharest&forecast_days=7`;
+    const r=await fetch(url);const d=await r.json();const daily=d.daily;
+    let html='<div class="forecast-grid">';
+    for(let i=0;i<7;i++){
+      const w=wmoIcon(daily.weather_code[i]);
+      const rain=daily.precipitation_sum[i];
+      const wind=Math.round(daily.wind_speed_10m_max[i]);
+      const wdir=degToDir(daily.wind_direction_10m_dominant[i]);
+      html+=`<div class="day-card ${i===0?'today':''}">
+        <div class="day-name">${formatDay(daily.time[i],i)}</div>
+        <div class="day-icon">${w.e}</div>
+        <div class="day-max">${Math.round(daily.temperature_2m_max[i])}°</div>
+        <div class="day-min">${Math.round(daily.temperature_2m_min[i])}°</div>
+        <div class="day-rain">${rain>0?'💧'+rain.toFixed(1)+'mm':'—'}</div>
+        <div class="day-wind">${wind}km/h ${wdir}</div>
+      </div>`;
+    }
+    html+='</div>';
+    document.getElementById(id).innerHTML=html;
+  } catch(e) {
+    document.getElementById(id).innerHTML=`<div class="err">Eroare prognoză</div>`;
+  }
+}
+
+function switchForecast(showId){
+  ['f-baneasa','f-filaret'].forEach(id=>{
+    document.getElementById(id).style.display=id===showId?'block':'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((btn,i)=>{
+    btn.classList.toggle('active',['f-baneasa','f-filaret'][i]===showId);
+  });
+}
+
+loadANM();
+loadForecast('f-baneasa', 44.503, 26.103); // Băneasa
+loadForecast('f-filaret', 44.422, 26.097); // Filaret
+
+const now=new Date();
+document.getElementById('upd').textContent=
+  'Pagină încărcată la '+now.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})+
+  ' · Date ANM actualizate la fiecare oră';
+</script>
+</body>
+</html>
